@@ -1,6 +1,6 @@
 """Render the data-driven figures that the profile README embeds.
 
-    GITHUB_TOKEN=... python scripts/build_live.py --login montecharlo --out dist
+    GITHUB_TOKEN=... python scripts/build_live.py --login heysuffix --out dist
     python scripts/build_live.py --demo --out /tmp/preview      # offline preview
 
 Replaces the third-party stats/pin cards (github-readme-stats), whose public
@@ -10,7 +10,8 @@ deployment went offline, with figures rendered from the GitHub GraphQL API:
                           PSTH, raster, Fano factor, ISI variability, streaks
 * spectrum-{theme}.svg  — language mix drawn as an emission spectrum, plus a
                           table of observables
-* card-{repo}-{theme}.svg — project cards for the pinned repositories
+* card-{repo}-{theme}.svg — project cards for the featured repositories
+* orbit-{theme}.svg — weekly contributions on an animated orbit
 
 Any API failure exits non-zero *before* files are written, so the workflow
 never publishes a half-rendered set and the previous figures stay online.
@@ -32,7 +33,8 @@ from pathlib import Path
 
 from svgkit import MONO, PALETTES, SANS, SERIF, Rng, document, esc, fmt, points_to_path, text_width, wrap
 
-PINNED = ["aithena", "Context-Bridge", "idiolect", "cpp-rpg-inventory-system"]
+PROJECTS = ["aithena", "biota"]
+MIN_LANGUAGE_SHARE = 0.005
 
 QUERY = """
 query($login: String!) {
@@ -129,20 +131,18 @@ def demo_user(login: str) -> dict:
         "name": name, "description": desc, "stargazerCount": stars, "forkCount": 0,
         "primaryLanguage": {"name": lang[0], "color": lang[1]}, "licenseInfo": {"spdxId": "MIT"},
         "repositoryTopics": {"nodes": [{"topic": {"name": t}} for t in topics]},
-        "languages": {"edges": [{"size": s // 4, "node": {"name": n, "color": c}} for n, c, s in langs]},
+        "languages": {"edges": [{"size": s // 2, "node": {"name": n, "color": c}} for n, c, s in langs]},
     }
     total = sum(d["contributionCount"] for w in weeks for d in w["contributionDays"])
     return {
         "login": login,
         "followers": {"totalCount": 12},
         "repositories": {
-            "totalCount": 4,
+            "totalCount": 2,
             "nodes": [
                 repo("aithena", "Demo card — a long-ish description that wraps across two or three lines "
                      "to check the text layout of the card renderer.", langs[0], 3, ["npc", "game-ai", "cpp17"]),
-                repo("Context-Bridge", "Demo card for Context-Bridge.", langs[1], 0, ["llm", "memory"]),
-                repo("idiolect", "Demo card for idiolect.", langs[1], 0, ["nlp", "stylometry"]),
-                repo("cpp-rpg-inventory-system", "Demo card for the inventory system.", langs[0], 0, []),
+                repo("biota", "Ecosystem simulation for games.", langs[0], 0, ["ecology", "cpp17"]),
             ],
         },
         "contributionsCollection": {
@@ -217,6 +217,68 @@ def panel_label(x: float, y: float, letter: str, caption: str, c: dict) -> str:
         f'<text x="{x}" y="{y}" font-family="{SANS}" font-size="14" font-weight="700" fill="{c["text"]}">{letter}</text>'
         f'<text x="{x + 16}" y="{y}" font-family="{MONO}" font-size="11" fill="{c["muted"]}">{esc(caption)}</text>'
     )
+
+
+def orbit(user: dict, theme: str) -> str:
+    """Project calendar weeks onto a tilted orbit. The sweep follows time."""
+    c = PALETTES[theme]
+    weeks = user["contributionsCollection"]["contributionCalendar"]["weeks"]
+    totals = [sum(d["contributionCount"] for d in w["contributionDays"]) for w in weeks]
+    peak = max(totals, default=0)
+    n = max(1, len(totals))
+    cx, cy, rx, ry = 292, 157, 229, 91
+    out = [panel(c, 900, 312), f"""
+    <defs>
+      <radialGradient id="halo">
+        <stop stop-color="{c['cyan']}" stop-opacity=".32"/>
+        <stop offset="1" stop-color="{c['blue']}" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="planet" x2=".6" y2="1">
+        <stop stop-color="{c['cyan']}"/><stop offset=".55" stop-color="{c['blue']}"/>
+        <stop offset="1" stop-color="{c['violet']}"/>
+      </linearGradient>
+    </defs>
+    <path d="M575 32V280" stroke="{c['border']}"/>
+    <g transform="translate({cx} {cy}) rotate(-15)">
+    <circle r="134" fill="url(#halo)"/>
+    """]
+    for scale in (.48, .73, 1, 1.18):
+        out.append(f'<ellipse rx="{fmt(rx * scale)}" ry="{fmt(ry * scale)}" fill="none" '
+                   f'stroke="{c["faint"]}" stroke-dasharray="{"none" if scale == 1 else "2 5"}"/>')
+    out.append(f"""
+    <ellipse rx="68" ry="14" fill="none" stroke="{c['violet']}" stroke-opacity=".6" stroke-width="2"/>
+    <circle r="36" fill="url(#planet)"/>
+    <path d="M-68 0a68 14 0 0 0 136 0" fill="none" stroke="{c['cyan']}" stroke-width="3"/>
+    <path d="M-62 0a62 10 0 0 0 124 0" fill="none" stroke="{c['panel2']}" stroke-width="1.5"/>
+    """)
+    for i, count in enumerate(totals):
+        a = math.tau * i / n - math.pi / 2
+        x, y = rx * math.cos(a), ry * math.sin(a)
+        radius = 1.6 + 6.6 * math.sqrt(count / max(1, peak))
+        tint = c["amber"] if count == peak and peak else c["cyan"] if count else c["faint"]
+        out.append(f'<g transform="translate({fmt(x)} {fmt(y)})" fill="{tint}">')
+        if count:
+            out.append(f'<circle r="{fmt(radius * 2)}" opacity=".14"/>')
+        out.append(f'<circle r="{fmt(radius)}"/>'
+                   f'<circle class="flash" r="{fmt(radius + 4)}" fill="{c["blue"]}" '
+                   f'style="animation-delay:{fmt(12 * (i / n - 1))}s"/></g>')
+    out.append("</g>")
+    out.append(f'<g transform="translate(608 0)" font-family="{MONO}" fill="{c["muted"]}">'
+               f'<text y="57" font-size="13" letter-spacing="2" fill="{c["cyan"]}">A YEAR IN ORBIT</text>'
+               f'<text y="122" font-family="{SANS}" font-size="55" font-weight="700" '
+               f'fill="{c["text"]}">{sum(totals):,}</text>'
+               '<text y="146" font-size="14">contributions</text>')
+    for y, label, value in [(187, "Active weeks", sum(t > 0 for t in totals)), (218, "Peak week", peak)]:
+        out.append(f'<text y="{y}" font-size="14">{label}</text>'
+                   f'<text x="250" y="{y}" text-anchor="end" fill="{c["text"]}" font-size="16">{value:,}</text>')
+    out.append(f'<path d="M0 237H250" stroke="{c["border"]}"/>'
+               '<text y="264" font-size="12">One star per week</text></g>')
+    style = (".flash{opacity:0;animation:pass 12s linear infinite}"
+             "@keyframes pass{0%{opacity:.8}7%,98%{opacity:0}100%{opacity:.8}}" + REDUCED_MOTION)
+    return document(900, 312, "".join(out), title="A year in orbit",
+                    desc=f"{sum(totals):,} contributions over {len(totals)} weeks. "
+                    "The pulse follows the weeks clockwise. Larger stars mean more contributions.",
+                    style=style)
 
 
 def activity(user: dict, theme: str) -> str:
@@ -405,8 +467,8 @@ def languages(user: dict, exclude: str) -> list[tuple[str, str, float]]:
             sizes[name] = sizes.get(name, 0) + edge["size"]
             colours[name] = edge["node"]["color"] or "#8b949e"
     total = sum(sizes.values()) or 1
-    ranked = sorted(sizes.items(), key=lambda kv: -kv[1])
-    return [(name, colours[name], size / total) for name, size in ranked[:8]]
+    ranked = [(name, colours[name], size / total) for name, size in sorted(sizes.items(), key=lambda kv: -kv[1])]
+    return [lang for lang in ranked if lang[2] >= MIN_LANGUAGE_SHARE][:8] or ranked[:1]
 
 
 def spectrum(user: dict, theme: str) -> str:
@@ -543,8 +605,8 @@ def card(repo: dict | None, name: str, index: int, theme: str) -> str:
     out.append(
         f'<g transform="translate(22 20)" fill="none" stroke="{c["muted"]}" stroke-width="1.3">'
         '<rect x=".5" y=".5" width="12" height="15" rx="2"/><path d="M3.5 .5v15M6.5 5h3.5M6.5 8h3.5"/></g>'
-        f'<text x="44" y="34" font-family="{SANS}" font-size="16" font-weight="700" fill="{c["blue"]}">{esc(name)}</text>'
-        f'<text x="{w - 20}" y="33" text-anchor="end" font-family="{MONO}" font-size="12" fill="{c["muted"]}">[{index}]</text>'
+        f'<text x="44" y="34" font-family="{SANS}" font-size="20" font-weight="700" fill="{c["blue"]}">{esc(name.title())}</text>'
+        f'<text x="{w - 20}" y="33" text-anchor="end" font-family="{MONO}" font-size="12" fill="{c["muted"]}">0{index} / C++17</text>'
     )
     if repo is None:
         out.append(
@@ -553,10 +615,13 @@ def card(repo: dict | None, name: str, index: int, theme: str) -> str:
         )
         return document(w, h, "".join(out), title=name, desc="Project card")
 
-    description = repo.get("description") or "No description yet."
-    for k, line in enumerate(wrap(description, 12.5, w - 44, 3)):
+    description = {
+        "aithena": "Give game characters memories, relationships and goals that shape their next decision.",
+        "biota": "Simulate rainfall, plant growth and wildlife in a landscape that changes one day at a time.",
+    }[name]
+    for k, line in enumerate(wrap(description, 15, w - 88, 3)):
         out.append(
-            f'<text x="22" y="{62 + k * 18}" font-family="{SANS}" font-size="12.5" fill="{c["text"]}" '
+            f'<text x="22" y="{62 + k * 19}" font-family="{SANS}" font-size="15" fill="{c["text"]}" '
             f'fill-opacity=".86">{esc(line)}</text>'
         )
 
@@ -581,7 +646,7 @@ def card(repo: dict | None, name: str, index: int, theme: str) -> str:
             f'<text x="{mx + 18}" y="{h - 18}" font-family="{SANS}" font-size="12" fill="{c["muted"]}">{esc(language["name"])}</text>'
         )
         mx += 30 + text_width(language["name"], 12)
-    for glyph, value in (("★", repo["stargazerCount"]), ("⑂", repo["forkCount"])):
+    for glyph, value in (("★", repo["stargazerCount"]), ("Forks", repo["forkCount"])):
         meta.append(
             f'<text x="{fmt(mx)}" y="{h - 18}" font-family="{SANS}" font-size="12" fill="{c["muted"]}">{glyph} {value}</text>'
         )
@@ -599,7 +664,7 @@ def card(repo: dict | None, name: str, index: int, theme: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--login", default=os.environ.get("GITHUB_REPOSITORY_OWNER", "montecharlo"))
+    parser.add_argument("--login", default=os.environ.get("GITHUB_REPOSITORY_OWNER", "heysuffix"))
     parser.add_argument("--out", type=Path, default=Path("dist"))
     parser.add_argument("--demo", action="store_true", help="render synthetic data without calling the API")
     args = parser.parse_args()
@@ -615,9 +680,10 @@ def main() -> None:
     by_name = {r["name"].lower(): r for r in user["repositories"]["nodes"]}
     figures: dict[str, str] = {}
     for theme in PALETTES:
+        figures[f"orbit-{theme}.svg"] = orbit(user, theme)
         figures[f"activity-{theme}.svg"] = activity(user, theme)
         figures[f"spectrum-{theme}.svg"] = spectrum(user, theme)
-        for index, name in enumerate(PINNED, start=1):
+        for index, name in enumerate(PROJECTS, start=1):
             figures[f"card-{name.lower()}-{theme}.svg"] = card(by_name.get(name.lower()), name, index, theme)
 
     args.out.mkdir(parents=True, exist_ok=True)

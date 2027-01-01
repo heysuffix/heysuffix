@@ -110,22 +110,22 @@ def hero(theme: str) -> str:
     # corner metadata, oscilloscope style
     out.append(
         f'<g font-family="{MONO}" font-size="11" fill="{c["muted"]}">'
-        f'<text x="24" y="28">montecharlo / fig. 0</text>'
-        f'<text x="{w - 24}" y="28" text-anchor="end">spiking network · LIF neuron · simulated</text></g>'
+        f'<text x="24" y="28">HEYSUFFIX   /   SIMULATIONS</text>'
+        f'<text x="{w - 24}" y="28" text-anchor="end">SPIKING NETWORK    /    LIF</text></g>'
     )
 
     # name + tagline
     out.append(
-        f'<text x="46" y="112" font-family="{SANS}" font-size="72" font-weight="800" '
-        f'letter-spacing="-2" fill="url(#name)">Aris</text>'
+        f'<text x="46" y="112" font-family="{SANS}" font-size="74" font-weight="800" '
+        f'letter-spacing="-2" fill="url(#name)">heysuffix</text>'
         f'<text x="48" y="146" font-family="{SANS}" font-size="20" fill="{c["text"]}">'
-        "Software engineer who simulates brains.</text>"
+        "Game AI and ecosystem simulation</text>"
         f'<text x="48" y="172" font-family="{MONO}" font-size="12.5" fill="{c["muted"]}">'
-        "full-stack · mobile · data · connectomics · spiking networks</text>"
+        "C++17  /  Python  /  computational neuroscience</text>"
     )
     out.append(
         f'<g font-family="{MONO}" font-size="12.5"><text x="48" y="202" fill="{c["green"]}">&gt;'
-        f'<tspan fill="{c["text"]}" dx="8">simulating a fly brain, one spike at a time</tspan>'
+        f'<tspan fill="{c["text"]}" dx="8">How does wiring become behaviour?</tspan>'
         f'<tspan class="caret" fill="{c["green"]}">▍</tspan></text></g>'
     )
 
@@ -198,7 +198,7 @@ def hero(theme: str) -> str:
     )
     return document(
         w, h, "".join(out),
-        title="Aris — software engineer who simulates brains",
+        title="heysuffix — game AI and ecosystem simulation",
         desc="Animated header: a small spiking network propagates activity cascades while the "
         "membrane potential of a simulated leaky integrate-and-fire neuron sweeps across the bottom.",
         style=style,
@@ -264,10 +264,17 @@ def elegans(theme: str) -> str:
         f'fill="{c["text"]}">ELEGANS</text>'
         f'<text x="170" y="45" font-family="{SANS}" font-size="15" fill="{c["muted"]}">'
         "connectome-constrained brain simulation</text>"
-        f'<g font-family="{MONO}" font-size="10.5" letter-spacing="1.2">'
+        f'<g font-family="{MONO}" font-size="11" letter-spacing="1.2">'
         f'<rect x="{w - 262}" y="27" width="232" height="24" rx="12" fill="none" stroke="{c["amber"]}"/>'
         f'<circle class="blink" cx="{w - 245}" cy="39" r="3.5" fill="{c["amber"]}"/>'
-        f'<text x="{w - 233}" y="43" fill="{c["amber"]}">PRIVATE · ACTIVE RESEARCH</text></g>'
+        f'<text x="{w - 233}" y="43" fill="{c["amber"]}">RESEARCH IN PROGRESS</text></g>'
+    )
+
+    out.append(
+        f'<path d="M30 66H870M410 84V340" stroke="{c["border"]}"/>'
+        f'<g font-family="{MONO}" font-size="11" fill="{c["muted"]}">'
+        '<text x="30" y="94">A / STIMULUS</text>'
+        '<text x="433" y="94">B / RESPONSE</text></g>'
     )
 
     # agar plate with odorant gradient and iso-concentration contours
@@ -332,11 +339,11 @@ def elegans(theme: str) -> str:
 
     out.append(
         f'<text x="{cx}" y="{cy + plate_r + 24}" text-anchor="middle" font-family="{MONO}" font-size="11" '
-        f'fill="{c["muted"]}">C. elegans · 302 neurons · chemotaxis prototype</text>'
+        f'fill="{c["muted"]}">C. elegans · 302 neurons · chemotaxis</text>'
     )
 
     # closed sensorimotor loop
-    ex, ey, rx, ry = 668, 214, 150, 102
+    ex, ey, rx, ry = 645, 209, 153, 106
     loop_nodes = [
         (-90, "Connectome", "synapse-resolution wiring", c["blue"]),
         (-18, "Spiking dynamics", "integrate-and-fire neurons", c["cyan"]),
@@ -377,19 +384,19 @@ def elegans(theme: str) -> str:
     for a0, label, sub, colour in loop_nodes:
         a = math.radians(a0)
         nx, ny = ex + rx * math.cos(a), ey + ry * math.sin(a)
-        bw, bh = 146, 44
+        bw, bh = 158, 46
         out.append(
             f'<g transform="translate({fmt(nx - bw / 2)} {fmt(ny - bh / 2)})">'
             f'<rect width="{bw}" height="{bh}" rx="10" fill="{c["panel2"]}" stroke="{colour}" stroke-width="1.3"/>'
             f'<text x="{bw / 2}" y="19" text-anchor="middle" font-family="{SANS}" font-size="13" '
             f'font-weight="600" fill="{c["text"]}">{esc(label)}</text>'
-            f'<text x="{bw / 2}" y="34" text-anchor="middle" font-family="{SANS}" font-size="10.5" '
+            f'<text x="{bw / 2}" y="34" text-anchor="middle" font-family="{SANS}" font-size="11" '
             f'fill="{c["muted"]}">{esc(sub)}</text></g>'
         )
 
     out.append(
-        f'<text x="{ex}" y="{h - 22}" text-anchor="middle" font-family="{MONO}" font-size="11" fill="{c["muted"]}">'
-        "D. melanogaster hemibrain · ~22.7k neurons · ~3.4M connections</text>"
+        f'<text x="{ex}" y="{h - 16}" text-anchor="middle" font-family="{MONO}" font-size="11" fill="{c["muted"]}">'
+        "D. melanogaster · hemibrain model</text>"
     )
 
     style = (
@@ -410,13 +417,13 @@ def elegans(theme: str) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# Fig. 3 — periodic table of research interests
+# Fig. 2 — periodic table of research interests
 # --------------------------------------------------------------------------- #
 
 GROUPS = {
     "neuro": ("Neuroscience", "violet"),
     "complex": ("Complex systems", "cyan"),
-    "lang": ("Language & AI", "amber"),
+    "math": ("Math & astronomy", "amber"),
     "eng": ("Engineering", "blue"),
 }
 
@@ -430,10 +437,10 @@ ELEMENTS = [
     (2, 2, "Vi", "Insect Vision", "neuro"),
     (1, 4, "Ev", "Neuroevolution", "complex"),
     (1, 5, "Al", "Artificial Life", "complex"),
-    (1, 6, "Ma", "Multi-Agent", "complex"),
-    (2, 3, "Sy", "Stylometry", "lang"),
-    (2, 4, "Lm", "LLM Memory", "lang"),
-    (2, 5, "Ga", "Game AI", "lang"),
+    (1, 6, "Ag", "Multi-Agent", "complex"),
+    (2, 3, "Ma", "Mathematics", "math"),
+    (2, 4, "As", "Astronomy", "math"),
+    (2, 5, "Ga", "Game AI", "eng"),
     (0, 7, "Sc", "Sci-Computing", "eng"),
     (1, 7, "Fs", "Full-Stack", "eng"),
     (2, 6, "Mo", "Mobile", "eng"),
@@ -451,7 +458,7 @@ def interests(theme: str) -> str:
         f'<text x="{x0 + tw + gap + 14}" y="{y0 + 36}" font-family="{SERIF}" font-size="25" fill="{c["text"]}">'
         "Periodic Table of Interests</text>"
         f'<text x="{x0 + tw + gap + 15}" y="{y0 + 60}" font-family="{MONO}" font-size="11.5" fill="{c["muted"]}">'
-        "ordered by curiosity, not by atomic number</text>"
+        "16 topics across four fields</text>"
     )
     lx, ly = x0 + 2 * (tw + gap) + 12, y0 + th + gap + 16
     for k, (label, colour) in enumerate(GROUPS.values()):
@@ -475,7 +482,7 @@ def interests(theme: str) -> str:
             f'<text x="8" y="16" font-family="{MONO}" font-size="10" fill="{c["muted"]}">{number}</text>'
             f'<text x="{tw / 2}" y="{th / 2 + 10}" text-anchor="middle" font-family="{SERIF}" font-size="30" '
             f'font-weight="700" fill="{colour}">{esc(symbol)}</text>'
-            f'<text x="{tw / 2}" y="{th - 10}" text-anchor="middle" font-family="{SANS}" font-size="10.5" '
+            f'<text x="{tw / 2}" y="{th - 10}" text-anchor="middle" font-family="{SANS}" font-size="11" '
             f'fill="{c["text"]}">{esc(name)}</text></g>'
         )
 
@@ -488,8 +495,8 @@ def interests(theme: str) -> str:
         title="Periodic table of research interests",
         desc="Sixteen interests laid out like the periodic table: neuroscience (connectomics, spiking "
         "networks, plasticity, neuromodulation, integrated information, insect vision), complex systems "
-        "(neuroevolution, artificial life, multi-agent systems), language and AI (stylometry, LLM memory, "
-        "game AI) and engineering (scientific computing, full-stack, mobile, developer tooling).",
+        "(neuroevolution, artificial life, multi-agent systems), math and astronomy, "
+        "and engineering (game AI, scientific computing, full-stack, mobile, developer tooling).",
         style=style,
     )
 
