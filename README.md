@@ -10,7 +10,6 @@ I build game AI and ecosystem simulations in C++ and explore how neural circuits
 ## Selected works
 
 <div align="center">
-
 <a href="https://github.com/heysuffix/aithena"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/heysuffix/heysuffix/output/card-aithena-dark.svg" />
   <img src="https://raw.githubusercontent.com/heysuffix/heysuffix/output/card-aithena-light.svg" alt="Aithena · C++17 decision-making and memory for game characters" width="49%" />
@@ -19,7 +18,6 @@ I build game AI and ecosystem simulations in C++ and explore how neural circuits
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/heysuffix/heysuffix/output/card-biota-dark.svg" />
   <img src="https://raw.githubusercontent.com/heysuffix/heysuffix/output/card-biota-light.svg" alt="Biota · C++17 ecosystem simulation for games" width="49%" />
 </picture></a>
-
 </div>
 
 [Aithena · Social simulation example](https://github.com/heysuffix/aithena/blob/main/examples/social_contract_demo.cpp) &nbsp;·&nbsp; [Biota · Game engine integrations](https://github.com/heysuffix/biota/blob/main/docs/engines.md)
